@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Vault — Stage 1: 3D Squad Tug</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; overflow: hidden; height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #050816; color: #f8fafc;
+    }
+    #canvas3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(10, 17, 38, 0.78); backdrop-filter: blur(12px);
+      border: 1px solid rgba(34, 211, 238, 0.42); border-radius: 16px;
+      padding: 10px 16px; box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    }
+    .tag { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: #22d3ee; font-weight: 900; }
+    .title { font-size: 18px; font-weight: 900; }
+    .timer { font-size: 34px; font-weight: 900; color: #fbbf24; line-height: 1; }
+
+    .host-dock {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    }
+    .btn {
+      border: 0; border-radius: 14px; padding: 12px 18px; font-weight: 900; font-size: 14px; cursor: pointer;
+      transition: transform 0.1s, filter 0.15s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-emerald { background: linear-gradient(135deg, #10b981, #22d3ee); color: #03130d; }
+    .btn-amber { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #191002; }
+    .btn-ghost { background: rgba(15,23,48,0.88); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.4); }
+
+    .player-ui {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; justify-content: space-between; padding: 76px 18px 22px;
+      pointer-events: none;
+    }
+    .player-card {
+      pointer-events: auto;
+      margin: 0 auto; width: 100%; max-width: 420px;
+      background: rgba(10, 17, 38, 0.82); backdrop-filter: blur(12px);
+      border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 22px; padding: 18px; text-align: center;
+    }
+    .pull-btn {
+      width: 100%; border: 0; border-radius: 18px; padding: 22px; font-size: 26px; font-weight: 900;
+      background: linear-gradient(135deg, #22d3ee, #10b981); color: #03130d; cursor: pointer;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.35);
+    }
+    .pull-btn:active { transform: scale(0.94); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas3d"></canvas>
+
+  <div class="hud-top">
+    <div class="panel">
+      <div class="tag">The Vault • Stage 1 (50 → 25)</div>
+      <div class="title">3D Squad Tug</div>
+    </div>
+    <div class="panel" style="display:flex;align-items:center;gap:14px;">
+      <div>
+        <div class="tag">Survivors</div>
+        <div id="aliveCount" style="font-size:20px;font-weight:900;color:#34d399;">—</div>
+      </div>
+      <div>
+        <div class="tag">Timer</div>
+        <div id="timerTxt" class="timer">12s</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hostDock" class="host-dock hidden">
+    <button id="startTugBtn" class="btn btn-emerald" type="button">Start 12s 3D Tug</button>
+    <button id="resolveTugBtn" class="btn btn-amber" type="button">Lock Top 25 Now</button>
+    <button id="camToggleBtn" class="btn btn-ghost" type="button">Camera: Arena Sweep</button>
+  </div>
+
+  <div id="playerUI" class="player-ui hidden">
+    <div class="player-card">
+      <div id="pMeta" style="font-size:13px;color:#93c5fd;margin-bottom:6px;">Coins: ₹0 • Match: —</div>
+      <div id="pStatus" style="font-size:20px;font-weight:900;color:#34d399;margin-bottom:12px;">Ready to Pull!</div>
+      <button id="pullBtn" class="pull-btn" type="button">PULL! (0)</button>
+      <div id="pResult" style="margin-top:12px;font-size:14px;font-weight:800;color:#fbbf24;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.169.0/build/three.module.js";
+
+    const DB_URL = "https://livepulse2-default-rtdb.firebaseio.com";
+    const qs = new URLSearchParams(window.location.search);
+    const roomPin = qs.get("room") || "";
+    const role = qs.get("role") || "host";
+    const pid = qs.get("pid") || "";
+
+    if (role === "host") document.getElementById("hostDock").classList.remove("hidden");
+    else document.getElementById("playerUI").classList.remove("hidden");
+
+    /* ---------------- 3D SCENE ---------------- */
+    const canvas = document.getElementById("canvas3d");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050816, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 160);
+    camera.position.set(0, 16, 26);
+    camera.lookAt(0, 0, 0);
+
+    scene.add(new THREE.AmbientLight(0x93c5fd, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    dirLight.position.set(12, 24, 14);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const rimCyan = new THREE.PointLight(0x22d3ee, 3.2, 45);
+    rimCyan.position.set(-14, 6, 4);
+    scene.add(rimCyan);
+
+    const rimViolet = new THREE.PointLight(0xa855f7, 3.2, 45);
+    rimViolet.position.set(14, 6, 4);
+    scene.add(rimViolet);
+
+    // Arena floor & neon grid
+    const floor = new THREE.Mesh(
+      new THREE.CylinderGeometry(20, 22, 1.2, 48),
+      new THREE.MeshStandardMaterial({ color: 0x0b132b, metalness: 0.65, roughness: 0.25 })
+    );
+    floor.position.y = -1.2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(36, 24, 0x22d3ee, 0x1e293b);
+    grid.position.y = -0.58;
+    scene.add(grid);
+
+    // 3D Tug pairs (up to 25 visual lanes)
+    const lanes = [];
+    const pairGroup = new THREE.Group();
+    scene.add(pairGroup);
+
+    const geoA = new THREE.CapsuleGeometry(0.45, 1.1, 6, 12);
+    const matA = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0e7490, emissiveIntensity: 0.45 });
+    const geoB = new THREE.CapsuleGeometry(0.45, 1.1, 6, 12);
+    const matB = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x6b21a8, emissiveIntensity: 0.45 });
+    const ropeGeo = new THREE.CylinderGeometry(0.11, 0.11, 8, 8);
+    ropeGeo.rotateZ(Math.PI / 2);
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.35 });
+
+    for (let i = 0; i < 25; i++) {
+      const row = Math.floor(i / 5);
+      const col = i % 5;
+      const xBase = (col - 2) * 6.2;
+      const zBase = (row - 2) * 5.4;
+
+      const g = new THREE.Group();
+      g.position.set(xBase, 0, zBase);
+
+      const meshA = new THREE.Mesh(geoA, matA);
+      meshA.position.set(-3.2, 0.9, 0);
+      meshA.castShadow = true;
+
+      const meshB = new THREE.Mesh(geoB, matB);
+      meshB.position.set(3.2, 0.9, 0);
+      meshB.castShadow = true;
+
+      const rope = new THREE.Mesh(ropeGeo, ropeMat);
+      rope.position.set(0, 0.85, 0);
+
+      const knot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.7 })
+      );
+      knot.position.set(0, 0.85, 0);
+
+      g.add(meshA, meshB, rope, knot);
+      pairGroup.add(g);
+      lanes.push({ g, meshA, meshB, knot, targetShift: 0, curShift: 0 });
+    }
+
+    let camSweep = true;
+    document.getElementById("camToggleBtn").addEventListener("click", (e) => {
+      camSweep = !camSweep;
+      e.target.textContent = camSweep ? "Camera: Arena Sweep" : "Camera: Top Tactical";
+    });
+
+    /* ---------------- FIREBASE SYNC ---------------- */
+    let vault = { players: {}, pairs: [], timer: 12, stage: "r1_tug" };
+    let myTaps = 0;
+    let countdownInt = null;
+
+    async function patchVault(obj) {
+      if (!roomPin) return;
+      await fetch(`${DB_URL}/rooms/${roomPin}/vault.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign(obj, { updatedAt: Date.now() }))
+      });
+    }
+
+    function computePairs(players) {
+      const alive = Object.values(players || {}).filter(p => p.alive).sort((a,b) => (b.coins||0) - (a.coins||0));
+      const pairs = [];
+      for (let i = 0; i < alive.length; i += 2) {
+        if (alive[i+1]) pairs.push([alive[i].id, alive[i+1].id]);
+      }
+      return { alive, pairs };
+    }
+
+    document.getElementById("startTugBtn").addEventListener("click", async () => {
+      const { alive, pairs } = computePairs(vault.players);
+      const upd = { stage: "r1_tug", pairs, timer: 12 };
+      alive.forEach(p => { upd[`players/${p.id}/taps`] = 0; });
+      await patchVault(upd);
+      clearInterval(countdownInt);
+      let left = 12;
+      countdownInt = setInterval(async () => {
+        left--;
+        await patchVault({ timer: Math.max(0, left) });
+        if (left <= 0) { clearInterval(countdownInt); await resolveTug(); }
+      }, 1000);
+    });
+
+    async function resolveTug() {
+      clearInterval(countdownInt);
+      const upd = { stage: "r1_done", timer: 0 };
+      (vault.pairs || []).forEach(([aId, bId]) => {
+        const a = vault.players?.[aId], b = vault.players?.[bId];
+        if (!a || !b) return;
+        const powA = (a.coins || 0) + (a.taps || 0) * 15;
+        const powB = (b.coins || 0) + (b.taps || 0) * 15;
+        if (powA >= powB) upd[`players/${bId}/alive`] = false;
+        else upd[`players/${aId}/alive`] = false;
+      });
+      await patchVault(upd);
+    }
+    document.getElementById("resolveTugBtn").addEventListener("click", resolveTug);
+
+    document.getElementById("pullBtn").addEventListener("click", async () => {
+      if (vault.stage !== "r1_tug") return;
+      myTaps++;
+      document.getElementById("pullBtn").textContent = `PULL! (${myTaps})`;
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+      await fetch(`${DB_URL}/rooms/${roomPin}/vault/players/${pid}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taps: myTaps })
+      });
+    });
+
+    function syncVisuals() {
+      const players = vault.players || {};
+      const alive = Object.values(players).filter(p => p.alive);
+      document.getElementById("aliveCount").textContent = String(alive.length);
+      document.getElementById("timerTxt").textContent = (vault.timer ?? 0) + "s";
+
+      const pairs = vault.pairs || [];
+      lanes.forEach((ln, idx) => {
+        const pr = pairs[idx];
+        if (!pr) { ln.g.visible = false; return; }
+        ln.g.visible = true;
+        const a = players[pr[0]], b = players[pr[1]];
+        const powA = (a?.coins || 0) + (a?.taps || 0) * 15;
+        const powB = (b?.coins || 0) + (b?.taps || 0) * 15;
+        const diff = powA - powB;
+        ln.targetShift = Math.max(-2.2, Math.min(2.2, diff / 450));
+        ln.meshA.visible = a?.alive !== false;
+        ln.meshB.visible = b?.alive !== false;
+      });
+
+      if (role === "player" && pid && players[pid]) {
+        const me = players[pid];
+        document.getElementById("pMeta").textContent = `Coins: ₹${me.coins || 0} • ${me.name || "Player"}`;
+        if (vault.stage === "r1_done") {
+          document.getElementById("pResult").textContent = me.alive
+            ? "🎉 Top 25 Qualified! Wait for Stage 2."
+            : "❌ Eliminated in Squad Tug.";
+        }
+      }
+    }
+
+    async function poll() {
+      if (!roomPin) return;
+      try {
+        const r = await fetch(`${DB_URL}/rooms/${roomPin}/vault.json`);
+        const d = await r.json();
+        if (d) { vault = d; syncVisuals(); }
+      } catch (e) {}
+    }
+    setInterval(poll, 550);
+    poll();
+
+    /* ---------------- RENDER LOOP ---------------- */
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      lanes.forEach((ln, i) => {
+        if (!ln.g.visible) return;
+        ln.curShift += (ln.targetShift - ln.curShift) * 0.12;
+        ln.knot.position.x = ln.curShift;
+        ln.meshA.position.y = 0.9 + Math.abs(Math.sin(t * 7 + i)) * 0.25;
+        ln.meshB.position.y = 0.9 + Math.abs(Math.cos(t * 7 + i)) * 0.25;
+      });
+
+      if (camSweep) {
+        camera.position.x = Math.sin(t * 0.22) * 24;
+        camera.position.z = Math.cos(t * 0.22) * 26;
+        camera.position.y = 15 + Math.sin(t * 0.4) * 2.5;
+      } else {
+        camera.position.set(0, 32, 6);
+      }
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
