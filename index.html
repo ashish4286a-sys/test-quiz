@@ -436,8 +436,8 @@
             <span id="ansCountLabel" style="font-size:13px;color:#93c5fd;font-weight:700;">Answers: 0 / 0</span>
             <div style="display:flex;gap:8px;">
               <button id="revealBtn" type="button" class="btn btn-amber">Show Results Now</button>
-              <button id="endQuizBtn" type="button" class="btn">End Quiz</button>
               <button id="nextQBtn" type="button" class="btn btn-emerald hidden">Next Question &gt;</button>
+              <button id="endQuizBtn" type="button" class="btn">End Quiz</button>
             </div>
           </div>
         </div>
@@ -456,7 +456,7 @@
       <h2 style="margin:0 0 6px;font-size:28px;color:#34d399;">Quiz Completed — Final Scoreboard</h2>
       <p style="margin:0 0 18px;font-size:13px;color:#93c5fd;">Click any player's name below to verify every answer & points breakdown</p>
       <div id="finalWrap" style="max-width:600px;margin:0 auto 20px;text-align:left;"></div>
-      <button id="launchVaultBtn" type="button" class="btn btn-emerald">Enter The Vault Finale (50 → 1) ></button>
+      <button id="launchVaultBtn" type="button" class="btn btn-emerald">Enter The Vault Finale (50 → 1) &gt;</button>
       <button id="newMatchBtn" type="button" class="btn btn-cyan">Back to Full-Screen Animation</button>
     </section>
   </div>
@@ -1415,13 +1415,7 @@
       renderSetup();
       updateTopicUI();
     });
-onClick("endQuizBtn", function() {
-  clearInterval(roundTimer);
-  phase = "finished";
-  showHostSection("viewFinal");
-  renderFinal();
-  pushState();
-});
+
     onClick("nextQBtn", function() {
       if (qIndex + 1 < quizQs.length) {
         qIndex++;
@@ -1434,6 +1428,52 @@ onClick("endQuizBtn", function() {
       }
     });
 
+    onClick("endQuizBtn", function() {
+      clearInterval(roundTimer);
+      // question chal raha ho to uske answers bhi score ho jayein
+      if (phase === "question") {
+        scoreAnswers();
+        syncDirtyPlayers();
+      }
+      phase = "finished";
+      showHostSection("viewFinal");
+      renderFinal();
+      pushState();
+    });
+
+    onClick("launchVaultBtn", async function() {
+      const btn = document.getElementById("launchVaultBtn");
+      const list = rankedList();
+      if (!list.length) { alert("Koi player nahi hai."); return; }
+      btn.disabled = true;
+
+      const arenaPlayers = {};
+      list.forEach(function(p) {
+        arenaPlayers[p.id] = { id: p.id, name: p.name || p.id, coins: Number(p.score) || 0, alive: true, taps: 0 };
+      });
+
+      try {
+        const vaultRes = await fetch(DB_URL + "/rooms/" + roomPin + "/vault.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ stage: "r1_tug", timer: 12, players: arenaPlayers, updatedAt: Date.now() })
+        });
+        if (!vaultRes.ok) throw new Error("Vault save failed (" + vaultRes.status + ")");
+
+        const phaseRes = await fetch(DB_URL + "/rooms/" + roomPin + "/state/phase.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify("vault")
+        });
+        if (!phaseRes.ok) throw new Error("Phase update failed (" + phaseRes.status + ")");
+
+        window.location.href = "vault-stage1.html?room=" + encodeURIComponent(roomPin) + "&role=host";
+      } catch (e) {
+        btn.disabled = false;
+        alert("Vault start nahi hua: " + e.message);
+      }
+    });
+
     onClick("newMatchBtn", function() {
       roomPin = String(Math.floor(100000 + Math.random() * 900000));
       players = {};
@@ -1442,26 +1482,7 @@ onClick("endQuizBtn", function() {
       phase = "anim";
       goAnim();
     });
-onClick("launchVaultBtn", async function() {
-      const list = rankedList();
-      const arenaPlayers = {};
-      list.forEach(function(p) {
-        arenaPlayers[p.id] = { id: p.id, name: p.name || p.id, coins: Number(p.score) || 0, alive: true, taps: 0 };
-      });
-      await fetch(DB_URL + "/rooms/" + roomPin + "/vault.json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stage: "r1_tug", timer: 12, players: arenaPlayers, updatedAt: Date.now() })
-      });
-      await fetch(DB_URL + "/rooms/" + roomPin + "/state/phase.json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify("vault")
-      });
-      window.location.href = "vault-stage1.html?room=" + encodeURIComponent(roomPin) + "&role=host";
-    });
 
-    updateTopicUI(); startFullAnimation(); loadQuestionsFromCloud();
     updateTopicUI();
     startFullAnimation();
     loadQuestionsFromCloud();
