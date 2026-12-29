@@ -436,6 +436,7 @@
             <span id="ansCountLabel" style="font-size:13px;color:#93c5fd;font-weight:700;">Answers: 0 / 0</span>
             <div style="display:flex;gap:8px;">
               <button id="revealBtn" type="button" class="btn btn-amber">Show Results Now</button>
+              <button id="endQuizBtn" type="button" class="btn">End Quiz</button>
               <button id="nextQBtn" type="button" class="btn btn-emerald hidden">Next Question &gt;</button>
             </div>
           </div>
@@ -1414,7 +1415,13 @@
       renderSetup();
       updateTopicUI();
     });
-
+onClick("endQuizBtn", function() {
+  clearInterval(roundTimer);
+  phase = "finished";
+  showHostSection("viewFinal");
+  renderFinal();
+  pushState();
+});
     onClick("nextQBtn", function() {
       if (qIndex + 1 < quizQs.length) {
         qIndex++;
