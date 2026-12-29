@@ -928,12 +928,15 @@
       updateQuestionUI();
       pushState();
 
+      // ghadi ke hisaab se time gino, taaki background tab mein bhi sahi rahe
       roundTimer = setInterval(function() {
-        secLeft--;
+        const left = Math.max(0, 15 - Math.floor((Date.now() - qStartMs) / 1000));
+        if (left === secLeft) return;
+        secLeft = left;
+        if (left <= 0) { finishRound(); return; }
         updateQuestionUI();
         pushState();
-        if (secLeft <= 0) finishRound();
-      }, 1000);
+      }, 250);
     }
 
     function updateQuestionUI() {
@@ -1269,6 +1272,7 @@
       }
     }
 
+    let pushChain = Promise.resolve();   // updates ek ke baad ek jayein, ulta order na ho
     async function pushState() {
       const list = rankedList();
       const ranks = {};
@@ -1302,13 +1306,19 @@
       lastPushSig = sig;
       body.updatedAt = Date.now();
 
-      try {
-        await fetch(DB_URL + "/rooms/" + roomPin + "/state.json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-      } catch (e) { lastPushSig = ""; }
+      const url = DB_URL + "/rooms/" + roomPin + "/state.json";
+      pushChain = pushChain.then(async function() {
+        try {
+          const res = await fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(4000)
+          });
+          if (!res.ok) lastPushSig = "";
+        } catch (e) { lastPushSig = ""; }
+      });
+      return pushChain;
     }
 
     function startPolling() {
@@ -1453,6 +1463,7 @@
       });
 
       try {
+        await pushChain;
         const vaultRes = await fetch(DB_URL + "/rooms/" + roomPin + "/vault.json", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
