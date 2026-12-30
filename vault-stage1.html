@@ -53,7 +53,7 @@ button:disabled{opacity:.45}
     <button id="start" class="go">Start duels</button>
     <button id="finish">Finish now</button>
     <button id="next" hidden>Next round</button>
-    <button id="goR2" class="go" hidden>Stage 2: Split or Steal</button>
+    <button id="goR2" class="go" hidden>Stage 2: Glass Bridge (Top 25)</button>
   </div>
 </div>
 <script>
@@ -140,7 +140,7 @@ async function poll(){
     if(!d||!d.players){$("msg").textContent="Is room mein vault players nahi mile.";}
     else{
       V=d;
-      if(!isHost&&V.stage==="r2_split"){
+      if(!isHost&&V.stage==="r2_glass"){
         location.replace(`vault-stage2.html?room=${encodeURIComponent(room)}&role=player&pid=${encodeURIComponent(pid)}`);
         busy=false;
         return;
@@ -211,11 +211,11 @@ if(isHost){
     $("goR2").disabled=true;
     try{
       await api("vault","PATCH",{
-        stage:"r2_split",
-        r2:V.r2||{status:"idle",timer:15,pairs:[]},
-        r3:V.r3||{status:"idle",timer:0,holderId:null,fuseMs:0,eliminatedId:null},
-        r4:V.r4||{status:"idle",timer:15,votes:{},nominees:[]},
-        r5:V.r5||{status:"idle",timer:15,a:null,b:null,winner:null},
+        stage:"r2_glass",
+        r2:Object.assign({status:"idle",timer:15,step:0,revealedStep:-1,finalists:[],bridge:[],picks:{}},V.r2||{}),
+        r3:Object.assign({status:"idle",timer:15,roundId:0,settledRound:0,pairs:[],choices:{},poolIds:[]},V.r3||{}),
+        r4:Object.assign({status:"idle",timer:15,votes:{},nominees:[]},V.r4||{}),
+        r5:Object.assign({status:"idle",timer:15,a:null,b:null,winner:null},V.r5||{}),
         updatedAt:Date.now()
       });
       location.href=`vault-stage2.html?room=${encodeURIComponent(room)}&role=host`;
