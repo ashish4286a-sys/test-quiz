@@ -3,37 +3,52 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Vault Stage 2 — Split or Steal</title>
+<title>Vault Stage 2 — Glass Bridge (Top 25)</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;padding:16px;font:700 15px Nunito,system-ui,sans-serif;color:#f8fafc;background:radial-gradient(circle at 20% 10%,#1e3a8a55,#060b19 65%)}
-h1,button{font-family:'Lilita One',Impact,sans-serif;font-weight:400;letter-spacing:.5px}
-.wrap{max-width:960px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
-h1{font-size:clamp(24px,4vw,38px);color:#ffd35a;text-shadow:0 3px 0 #5c2d0c}
-.pill{background:#132040;border:2px solid #ffd35a;border-radius:999px;padding:6px 14px;font-size:13px}
-.card{background:#0f1933;border:1px solid #334155;border-radius:18px;padding:18px;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.pair{background:#081024;border:1px solid #293b66;border-radius:14px;padding:12px}
-.pair .vs{color:#94a3b8;font-size:12px;margin:4px 0}
-.pair .res{color:#34d399;font-size:13px;margin-top:6px}
+body{min-height:100vh;padding:16px;font:700 15px Nunito,system-ui,sans-serif;color:#f8fafc;background:radial-gradient(circle at 20% 10%,#0f766e66,#050b18 68%)}
+h1,h3,button{font-family:'Lilita One',Impact,sans-serif;font-weight:400;letter-spacing:.5px}
+.wrap{max-width:1160px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:clamp(24px,4vw,40px);color:#67e8f9;text-shadow:0 3px 0 #0f172a}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:#0d1b2a;border:2px solid #67e8f9;border-radius:999px;padding:6px 14px;font-size:13px}
+.card{background:#0c1829;border:1px solid #26415e;border-radius:18px;padding:16px;margin-bottom:14px}
+.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.bridge{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding-right:4px}
+.step{display:grid;grid-template-columns:68px 1fr 1fr;gap:8px;align-items:center}
+.step-lbl{font-size:12px;color:#94a3b8;font-weight:900}
+.pane{padding:10px;border-radius:10px;text-align:center;border:2px solid #38bdf866;background:#102a43;font-size:13px}
+.pane.safe{border-color:#34d399;background:#064e3b88}
+.pane.broken{border-color:#f87171;background:#7f1d1d88;text-decoration:line-through;opacity:.75}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-button{border:0;border-radius:14px;padding:15px;font-size:20px;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0007}
+button{border:0;border-radius:14px;padding:14px;font-size:19px;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0007}
 button:disabled{opacity:.45;cursor:not-allowed}
-.split{background:#16a34a}
-.steal{background:#dc2626}
-.host-btn{background:#2563eb;font-size:15px;padding:10px 16px}
-.gold{background:#d97706;color:#111827;font-size:15px;padding:10px 16px}
+.left-btn{background:#0284c7}
+.right-btn{background:#0d9488}
+.host-btn{background:#2563eb;font-size:15px;padding:10px 15px}
+.gold{background:#d97706;color:#111827;font-size:15px;padding:10px 15px}
+.next-stage{background:linear-gradient(135deg,#16a34a,#ca8a04);font-size:15px;padding:10px 16px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#status{color:#38bdf8;margin-top:8px;font-size:14px}
+.sb-row{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:#07111e;border:1px solid #1e3550;margin-bottom:6px;font-size:13px}
+.sb-out{opacity:.45;text-decoration:line-through}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#0369a1}
+.badge.out{background:#991b1b}
+#status{color:#67e8f9;margin-top:8px;font-size:14px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>VAULT — SPLIT OR STEAL</h1>
-    <div class="pill">Pot: <strong id="potTxt">1000</strong> coins • Timer: <strong id="timerTxt">15s</strong></div>
+    <h1>VAULT — GLASS BRIDGE (TOP 25)</h1>
+    <div class="stats">
+      <div class="pill">Bridge Players: <strong id="cntTxt">0/25</strong></div>
+      <div class="pill">Rows: <strong id="rowsTxt">6</strong></div>
+      <div class="pill">Timer: <strong id="timerTxt">15s</strong></div>
+    </div>
   </div>
 
   <div class="card">
@@ -42,24 +57,30 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
     <div id="playerBox" hidden>
       <div class="choices">
-        <button id="btnSplit" class="split" type="button">SPLIT (+500)</button>
-        <button id="btnSteal" class="steal" type="button">STEAL (1000 / 0)</button>
+        <button id="btnLeft" class="left-btn" type="button">LEFT GLASS</button>
+        <button id="btnRight" class="right-btn" type="button">RIGHT GLASS</button>
       </div>
     </div>
 
     <div id="hostBox" hidden>
       <div class="row">
-        <button id="makePairsBtn" class="host-btn" type="button">Create Pairs</button>
-        <button id="openRoundBtn" class="gold" type="button">Open Choices (15s)</button>
-        <button id="resolveBtn" class="split" type="button">Reveal & Settle</button>
-        <button id="elimLowBtn" class="steal" type="button">Eliminate Lowest</button>
+        <button id="seedBtn" class="host-btn" type="button">Lock Top 25 & Bridge</button>
+        <button id="openBtn" class="gold" type="button">Open Step (15s)</button>
+        <button id="revealBtn" class="left-btn" type="button">Crack Wrong Glass</button>
+        <button id="goR3Btn" class="next-stage" type="button">Stage 3: Split or Steal (Top 10) ></button>
       </div>
     </div>
   </div>
 
-  <div class="card">
-    <h3 style="margin-bottom:10px;color:#ffd35a;">Pairs & Results</h3>
-    <div id="pairsGrid" class="grid"></div>
+  <div class="layout">
+    <div class="card">
+      <h3 style="margin-bottom:10px;color:#67e8f9;">Bridge Panels</h3>
+      <div id="bridge" class="bridge"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px;color:#67e8f9;">Top 25 Scoreboard</h3>
+      <div id="board"></div>
+    </div>
   </div>
 </div>
 
@@ -69,11 +90,15 @@ const qs = new URLSearchParams(location.search);
 const room = qs.get("room") || "";
 const pid = qs.get("pid") || "";
 const isHost = qs.get("role") !== "player";
-const POT = 1000;
+const ROWS = 6;
 const $ = id => document.getElementById(id);
 
-let V = { players: {}, r2: { status: "idle", timer: 15, pairs: [] } };
-let timerInt = null;
+let V = {
+  stage: "r2_glass",
+  players: {},
+  r2: { status: "idle", timer: 15, step: 0, bridge: [], picks: {}, finalists: [], revealedStep: -1 }
+};
+let timerInt = null, busy = false, cracking = false;
 
 const api = async (path, method, body) => {
   const r = await fetch(`${DB}/rooms/${room}/${path}.json`, method
@@ -82,152 +107,190 @@ const api = async (path, method, body) => {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 };
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[c]));
 
-const nameOf = id => id === "BOT" ? "Vault Bot 🤖" : ((V.players || {})[id]?.name || id);
-
-function buildPairs() {
-  const alive = Object.values(V.players || {}).filter(p => p.alive !== false).map(p => p.id);
-  for (let i = alive.length - 1; i > 0; i--) {
-    const j = Math.random() * (i + 1) | 0;
-    [alive[i], alive[j]] = [alive[j], alive[i]];
-  }
-  const pairs = [];
-  for (let i = 0; i < alive.length; i += 2) {
-    pairs.push({ a: alive[i], b: alive[i + 1] || "BOT", choiceA: null, choiceB: null, settled: false, text: "" });
-  }
-  return pairs;
+function makeBridge() {
+  return Array.from({ length: ROWS }, () => ({ safe: Math.random() < 0.5 ? "L" : "R", cracked: false }));
 }
 
-async function patchR2(obj) {
-  await api("vault/r2", "PATCH", Object.assign(obj, { updatedAt: Date.now() }));
-  await poll();
-}
-
-function myPair() {
-  return (V.r2?.pairs || []).find(p => p.a === pid || p.b === pid);
+function top25Ids(players) {
+  return Object.values(players || {})
+    .filter(p => p.alive !== false)
+    .sort((a, b) => (b.coins || 0) - (a.coins || 0))
+    .slice(0, 25)
+    .map(p => p.id);
 }
 
 function render() {
-  const r2 = V.r2 || { status: "idle", timer: 15, pairs: [] };
+  const r2 = V.r2 || { status: "idle", timer: 15, step: 0, bridge: [], picks: {}, finalists: [], revealedStep: -1 };
+  const finalists = r2.finalists || [];
+  const aliveIn25 = finalists.filter(id => (V.players || {})[id]?.alive !== false);
+  const step = r2.step || 0;
+
+  $("cntTxt").textContent = `${aliveIn25.length}/${finalists.length || Math.min(25, Object.keys(V.players || {}).length)}`;
+  $("rowsTxt").textContent = `${Math.min(step + 1, ROWS)}/${ROWS}`;
   $("timerTxt").textContent = (r2.timer ?? 15) + "s";
 
-  if (!room) {
-    $("roleBanner").textContent = "Room PIN missing (?room=PIN).";
-    return;
-  }
+  if (!room) { $("roleBanner").textContent = "Room PIN missing (?room=PIN)."; return; }
 
   if (isHost) {
     $("hostBox").hidden = false;
-    $("roleBanner").textContent = `Host View • Alive Players: ${Object.values(V.players || {}).filter(p => p.alive !== false).length}`;
-    $("status").textContent = `Stage: ${r2.status} • Pairs: ${(r2.pairs || []).length}`;
+    $("roleBanner").textContent = `Host View • Row ${step + 1}/${ROWS} • Status: ${r2.status}`;
+    $("status").textContent = `Picks locked for row ${step + 1}: ${Object.keys(r2.picks || {}).length}`;
+    $("openBtn").disabled = r2.status === "open";
   } else {
     $("playerBox").hidden = false;
     const me = (V.players || {})[pid];
-    const pair = myPair();
-    const myChoice = pair ? (pair.a === pid ? pair.choiceA : pair.choiceB) : null;
-    $("roleBanner").textContent = `${nameOf(pid)} • Coins: ${me?.coins ?? 0}`;
-    $("btnSplit").disabled = r2.status !== "open" || !pair || myChoice !== null;
-    $("btnSteal").disabled = r2.status !== "open" || !pair || myChoice !== null;
-    $("status").textContent = !pair
-      ? "Is round mein pair nahi mila (knocked out ya spectator)."
-      : myChoice ? `Locked: ${myChoice.toUpperCase()} — Host reveal ka wait karo.`
-      : r2.status === "open" ? `Opponent: ${nameOf(pair.a === pid ? pair.b : pair.a)} — SPLIT ya STEAL chuno!`
-      : "Host ke Open Choices dabane ka wait karo.";
+    const in25 = finalists.includes(pid) && me?.alive !== false;
+    const myPick = r2.picks?.[pid] || null;
+    $("roleBanner").textContent = `${esc(me?.name || pid)} • Coins: ${me?.coins ?? 0}`;
+    $("btnLeft").disabled = !in25 || r2.status !== "open" || !!myPick;
+    $("btnRight").disabled = !in25 || r2.status !== "open" || !!myPick;
+    $("status").textContent = !in25 ? "Tum Top 25 bridge se bahar ho ya eliminate ho gaye."
+      : myPick ? `Row ${step + 1} locked: ${myPick === "L" ? "LEFT" : "RIGHT"}`
+      : r2.status === "open" ? `Row ${step + 1}: LEFT ya RIGHT glass chuno!`
+      : "Host ke Open Step dabane ka wait karo.";
   }
 
-  $("pairsGrid").innerHTML = (r2.pairs || []).map(p => {
-    const lockA = p.choiceA ? "🔒" : "⏳";
-    const lockB = p.b === "BOT" ? "🤖" : (p.choiceB ? "🔒" : "⏳");
-    return `<div class="pair">
-      <div><strong>${nameOf(p.a)}</strong> ${lockA}</div>
-      <div class="vs">vs</div>
-      <div><strong>${nameOf(p.b)}</strong> ${lockB}</div>
-      <div class="res">${p.text || (p.settled ? "Settled" : "Pending")}</div>
+  const bridge = r2.bridge || [];
+  $("bridge").innerHTML = bridge.map((row, i) => {
+    const rev = i <= (r2.revealedStep ?? -1) || row.cracked;
+    const lCls = rev ? (row.safe === "L" ? "safe" : "broken") : "";
+    const rCls = rev ? (row.safe === "R" ? "safe" : "broken") : "";
+    return `<div class="step">
+      <div class="step-lbl">Row ${i + 1}</div>
+      <div class="pane ${lCls}">LEFT ${rev ? (row.safe === "L" ? "✓" : "✕") : ""}</div>
+      <div class="pane ${rCls}">RIGHT ${rev ? (row.safe === "R" ? "✓" : "✕") : ""}</div>
+    </div>`;
+  }).join("");
+
+  const ranked = Object.values(V.players || {}).sort((a, b) => (b.coins || 0) - (a.coins || 0));
+  const fSet = new Set(finalists);
+  $("board").innerHTML = ranked.slice(0, 25).map((p, i) => {
+    const out = p.alive === false || (finalists.length && !fSet.has(p.id));
+    return `<div class="sb-row ${out ? "sb-out" : ""}">
+      <span>#${i + 1} <strong>${esc(p.name || p.id)}</strong></span>
+      <span><strong style="color:#67e8f9;">${p.coins || 0}</strong> <span class="badge ${out ? "out" : ""}">${out ? "OUT" : "IN"}</span></span>
     </div>`;
   }).join("");
 }
 
-async function sendChoice(choice) {
-  const pairs = (V.r2?.pairs || []).map(p => ({ ...p }));
-  const idx = pairs.findIndex(p => p.a === pid || p.b === pid);
-  if (idx < 0 || V.r2?.status !== "open") return;
-  if (pairs[idx].a === pid) pairs[idx].choiceA = choice;
-  else pairs[idx].choiceB = choice;
-  await api("vault/r2/pairs", "PUT", pairs);
+async function pickGlass(side) {
+  const r2 = V.r2 || {};
+  if (r2.status !== "open" || !(r2.finalists || []).includes(pid) || r2.picks?.[pid]) return;
+  $("btnLeft").disabled = $("btnRight").disabled = true;
+  await api(`vault/r2/picks/${encodeURIComponent(pid)}`, "PUT", side);
   await poll();
 }
+$("btnLeft").onclick = () => pickGlass("L");
+$("btnRight").onclick = () => pickGlass("R");
 
-$("btnSplit").onclick = () => sendChoice("split");
-$("btnSteal").onclick = () => sendChoice("steal");
+$("seedBtn").onclick = async () => {
+  const finalists = top25Ids(V.players);
+  await api("vault/r2", "PATCH", {
+    status: "ready", timer: 15, step: 0, revealedStep: -1,
+    finalists, bridge: makeBridge(), picks: {}, updatedAt: Date.now()
+  });
+  await poll();
+};
 
-$("makePairsBtn").onclick = () => patchR2({ status: "paired", timer: 15, pairs: buildPairs() });
-
-$("openRoundBtn").onclick = async () => {
-  const pairs = (V.r2?.pairs || []).length ? V.r2.pairs : buildPairs();
-  await patchR2({ status: "open", timer: 15, pairs });
+$("openBtn").onclick = async () => {
+  const cur = V.r2 || {};
+  const finalists = (cur.finalists && cur.finalists.length) ? cur.finalists : top25Ids(V.players);
+  const bridge = (cur.bridge && cur.bridge.length === ROWS) ? cur.bridge : makeBridge();
+  await api("vault/r2", "PATCH", {
+    status: "open", timer: 15, finalists, bridge, picks: {}, updatedAt: Date.now()
+  });
   clearInterval(timerInt);
   let left = 15;
   timerInt = setInterval(async () => {
     left--;
     await api("vault/r2", "PATCH", { timer: Math.max(0, left) }).catch(() => {});
-    if (left <= 0) { clearInterval(timerInt); $("resolveBtn").click(); }
+    if (left <= 0) { clearInterval(timerInt); await crackStep(); }
   }, 1000);
+  await poll();
 };
 
-$("resolveBtn").onclick = async () => {
+async function crackStep() {
+  if (cracking) return;
+  cracking = true;
   clearInterval(timerInt);
-  const pairs = (V.r2?.pairs || []).map(p => ({ ...p }));
-  const coinPatch = {};
+  $("revealBtn").disabled = true;
+  try {
+    const fresh = await api("vault");
+    if (!fresh) return;
+    V = Object.assign({ stage: "r2_glass", players: {}, r2: {} }, fresh);
+    const r2 = V.r2 || {};
+    const step = r2.step || 0;
+    const row = (r2.bridge || [])[step] || { safe: "L" };
+    const picks = r2.picks || {};
+    const patch = {
+      "r2/status": "revealed",
+      "r2/timer": 0,
+      "r2/revealedStep": step,
+      "r2/step": Math.min(ROWS - 1, step + 1),
+      updatedAt: Date.now()
+    };
+    (r2.finalists || []).forEach(id => {
+      if ((V.players || {})[id]?.alive === false) return;
+      const choice = picks[id] || row.safe;
+      if (choice !== row.safe) patch[`players/${id}/alive`] = false;
+      else patch[`players/${id}/coins`] = ((V.players || {})[id]?.coins || 0) + 150;
+    });
+    await api("vault", "PATCH", patch);
+    await poll();
+  } finally {
+    $("revealBtn").disabled = false;
+    cracking = false;
+  }
+}
+$("revealBtn").onclick = crackStep;
 
-  pairs.forEach(p => {
-    if (p.settled) return;
-    const a = p.choiceA || "split";
-    const b = p.b === "BOT" ? (Math.random() < 0.5 ? "split" : "steal") : (p.choiceB || "split");
-    p.choiceB = b;
-    p.settled = true;
-
-    let addA = 0, addB = 0;
-    if (a === "split" && b === "split") { addA = POT / 2; addB = POT / 2; p.text = "Both SPLIT (+500 each)"; }
-    else if (a === "steal" && b === "split") { addA = POT; addB = 0; p.text = `${nameOf(p.a)} STOLE (+1000)`; }
-    else if (a === "split" && b === "steal") { addA = 0; addB = POT; p.text = `${nameOf(p.b)} STOLE (+1000)`; }
-    else { addA = 0; addB = 0; p.text = "Both STEAL (0 coins)"; }
-
-    if (V.players?.[p.a]) {
-      const next = (V.players[p.a].coins || 0) + addA;
-      V.players[p.a].coins = next;
-      coinPatch[`players/${p.a}/coins`] = next;
-    }
-    if (p.b !== "BOT" && V.players?.[p.b]) {
-      const next = (V.players[p.b].coins || 0) + addB;
-      V.players[p.b].coins = next;
-      coinPatch[`players/${p.b}/coins`] = next;
-    }
-  });
-
-  await api("vault", "PATCH", Object.assign({ "r2/status": "settled", "r2/timer": 0, "r2/pairs": pairs }, coinPatch));
-  await poll();
-};
-
-$("elimLowBtn").onclick = async () => {
-  const alive = Object.values(V.players || {}).filter(p => p.alive !== false);
-  if (alive.length <= 2) return;
-  alive.sort((x, y) => (x.coins || 0) - (y.coins || 0));
-  const cut = alive.slice(0, Math.ceil(alive.length / 2));
-  const patch = {};
-  cut.forEach(p => { patch[`players/${p.id}/alive`] = false; });
-  await api("vault", "PATCH", patch);
-  await poll();
+$("goR3Btn").onclick = async () => {
+  $("goR3Btn").disabled = true;
+  try {
+    const top10 = Object.values(V.players || {})
+      .filter(p => p.alive !== false)
+      .sort((a, b) => (b.coins || 0) - (a.coins || 0))
+      .slice(0, 10);
+    const top10Set = new Set(top10.map(p => p.id));
+    const patch = {
+      stage: "r3_split",
+      r3: { status: "idle", timer: 15, roundId: 0, settledRound: 0, pairs: [], choices: {}, poolIds: top10.map(p => p.id) },
+      r4: Object.assign({ status: "idle", timer: 15, votes: {}, nominees: [] }, V.r4 || {}),
+      r5: Object.assign({ status: "idle", timer: 15, a: null, b: null, winner: null }, V.r5 || {}),
+      updatedAt: Date.now()
+    };
+    Object.keys(V.players || {}).forEach(id => {
+      if (!top10Set.has(id)) patch[`players/${id}/alive`] = false;
+    });
+    await api("vault", "PATCH", patch);
+    location.href = `vault-stage3.html?room=${encodeURIComponent(room)}&role=host`;
+  } catch (e) {
+    $("status").textContent = "Stage 3 open nahi hua, dobara dabao.";
+    $("goR3Btn").disabled = false;
+  }
 };
 
 async function poll() {
-  if (!room) return render();
+  if (busy || !room) return render();
+  busy = true;
   try {
     const d = await api("vault");
-    if (d) { V = Object.assign({ players: {}, r2: { status: "idle", timer: 15, pairs: [] } }, d); render(); }
+    if (d) {
+      V = Object.assign({ stage: "r2_glass", players: {}, r2: {} }, d);
+      if (!isHost && V.stage === "r3_split") {
+        location.replace(`vault-stage3.html?room=${encodeURIComponent(room)}&role=player&pid=${encodeURIComponent(pid)}`);
+        busy = false;
+        return;
+      }
+      render();
+    }
   } catch (e) {}
+  busy = false;
 }
 
-setInterval(poll, 900);
+setInterval(poll, 750);
 poll();
 </script>
 </body>
