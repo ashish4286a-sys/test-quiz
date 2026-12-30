@@ -53,6 +53,7 @@ button:disabled{opacity:.45}
     <button id="start" class="go">Start duels</button>
     <button id="finish">Finish now</button>
     <button id="next" hidden>Next round</button>
+    <button id="goR2" class="go" hidden>Stage 2: Split or Steal</button>
   </div>
 </div>
 <script>
@@ -139,6 +140,11 @@ async function poll(){
     if(!d||!d.players){$("msg").textContent="Is room mein vault players nahi mile.";}
     else{
       V=d;
+      if(!isHost&&V.stage==="r2_split"){
+        location.replace(`vault-stage2.html?room=${encodeURIComponent(room)}&role=player&pid=${encodeURIComponent(pid)}`);
+        busy=false;
+        return;
+      }
       if((V.round||0)!==round){round=V.round||0;taps=(V.players[pid]||{}).taps||0;sent=taps;}
       else taps=Math.max(taps,(V.players[pid]||{}).taps||0);
       if(isHost&&!duels().length&&V.stage==="r1_tug"){busy=false;return setup();}
@@ -177,6 +183,7 @@ function ui(){
     $("shuffle").disabled=$("start").disabled=on;
     $("start").hidden=done; $("shuffle").hidden=done;
     $("next").hidden=!(done&&alive>1);
+    $("goR2").hidden=!done;
     if(done&&alive===1) m="Champion: "+Object.values(V.players).find(p=>p.alive!==false).name+" 🏆";
   }else{
     if(!d) m=(V.players[pid]||{}).alive===false?"Tum knock out ho gaye.":"Is round ka wait karo.";
@@ -200,6 +207,23 @@ if(isHost){
   $("shuffle").onclick=setup; $("next").onclick=setup;
   $("start").onclick=start;
   $("finish").onclick=finish;
+  $("goR2").onclick=async()=>{
+    $("goR2").disabled=true;
+    try{
+      await api("vault","PATCH",{
+        stage:"r2_split",
+        r2:V.r2||{status:"idle",timer:15,pairs:[]},
+        r3:V.r3||{status:"idle",timer:0,holderId:null,fuseMs:0,eliminatedId:null},
+        r4:V.r4||{status:"idle",timer:15,votes:{},nominees:[]},
+        r5:V.r5||{status:"idle",timer:15,a:null,b:null,winner:null},
+        updatedAt:Date.now()
+      });
+      location.href=`vault-stage2.html?room=${encodeURIComponent(room)}&role=host`;
+    }catch(e){
+      $("msg").textContent="Stage 2 open nahi ho paya, dobara dabao.";
+      $("goR2").disabled=false;
+    }
+  };
   setInterval(()=>{if(!pinned&&V.stage==="tug_live"&&duels().length>1){view++;ui();}},3000);
 } else $("pull").hidden=false;
 setInterval(poll,500); poll();
@@ -279,3 +303,4 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+```[cite: 4]
