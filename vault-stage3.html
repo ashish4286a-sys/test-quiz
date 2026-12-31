@@ -1,149 +1,125 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Vault Stage 3 — Split or Steal</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Vault Stage 3: Balloon Bank</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800&display=swap" rel="stylesheet"><style>
-*{box-sizing:border-box;margin:0}
-body{min-height:100vh;padding:12px 12px 90px;font:800 15px Nunito,system-ui,sans-serif;color:#fff;text-align:center;background:radial-gradient(ellipse at 50% -10%,#7c3aed,#1e0b45 45%,#07030f) fixed}
-h1,h2,button,.big{font-family:'Lilita One',Impact,sans-serif;font-weight:400}
-h1{font-size:clamp(26px,5vw,52px);color:#fde047;text-shadow:0 4px 0 #7c2d12,0 0 30px #f59e0b88}
-.big{font-size:clamp(26px,6vw,44px)}
-#bar{display:flex;justify-content:center;gap:14px;align-items:center;margin:10px}
-#timer{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#12061f;border:5px solid #fde047}
-#main{max-width:1100px;margin:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:12px 0}
-.panel{background:#160a30dd;border:2px solid #a78bfa66;border-radius:20px;padding:14px;box-shadow:0 12px 30px #0008}
-.duel{display:flex;justify-content:space-around;align-items:center;gap:6px;perspective:700px}
-.side{width:42%;overflow-wrap:anywhere}
-.card{height:110px;margin-top:8px;border-radius:14px;display:grid;place-items:center;font-size:28px;background:repeating-linear-gradient(45deg,#f59e0b,#f59e0b 8px,#d97706 8px,#d97706 16px);border:3px solid #fde68a}
-.split{background:#16a34a}.steal{background:#dc2626}.card.split,.card.steal{animation:flip .9s both}
-@keyframes flip{from{transform:rotateY(180deg) scale(.7)}}
-button{border:0;border-radius:18px;padding:16px 22px;font-size:20px;color:#fff;cursor:pointer;box-shadow:0 6px 0 #0008;touch-action:manipulation}
-button:active{transform:translateY(4px);box-shadow:0 2px 0 #0008}button:disabled{opacity:.4}
-.choice{width:46%;height:150px;font-size:32px;margin:6px 1%}
-.sig{background:#4c1d95;font-size:15px;padding:10px}
-#host{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#1c0a00;z-index:5;white-space:nowrap}
-.rank{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#0004;margin-top:5px}
-.q{background:#16a34a66}.out{background:#7f1d1dcc;border-color:#ef4444}
-.coin{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall 2.2s ease-in forwards}
-@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
+body{min-height:100vh;padding:10px 10px 130px;font:800 14px Nunito,system-ui,sans-serif;color:#fff;text-align:center;background:linear-gradient(#48a9ee,#d9f3ff) fixed}
+h1,button,.big,.box{font-family:'Lilita One',Impact,sans-serif;font-weight:400}
+h1{color:#ffd35a;font-size:clamp(26px,6vw,46px);text-shadow:0 3px 0 #6b2c0a}
+.box{background:#14213dee;border:3px solid #ffd35a;border-radius:14px;padding:8px 12px;margin:8px auto;max-width:560px}
+.big{font-size:30px}
+#sky{height:190px;display:grid;place-items:center}
+#balloon{width:120px;height:140px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a8f,#e0343c 55%,#9d1b23);border:4px solid #2a1a12;display:grid;place-items:center;font:30px 'Lilita One',Impact}
+#crowd{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:560px;margin:auto}
+.p{width:19%;min-width:62px;font-size:10px;background:#14213dcc;border-radius:10px;padding:3px 2px;overflow-wrap:anywhere}
+.p i{display:block;width:26px;height:26px;margin:auto;border-radius:50%;background:#f2b58a;border-top:9px solid #4a2617}
+.p i+i{height:18px;width:32px;border:0;border-radius:10px 10px 3px 3px;background:var(--c)}
+.p.q{outline:3px solid #27a83f}.p.out{opacity:.45}
+button{border:0;border-radius:16px;color:#fff;cursor:pointer;box-shadow:0 5px 0 #0006;touch-action:manipulation;font-size:20px;padding:12px 20px}
+#bank,#host{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom))}
+#bank{width:min(340px,92%);height:70px;font-size:30px;background:#27a83f}#host{background:#d97706;white-space:nowrap}
+button:disabled{opacity:.45}[hidden]{display:none!important}
 </style></head><body>
-<h1>SPLIT OR STEAL</h1>
-<div id="bar"><div id="info" class="panel">Connecting…</div><div id="timer" class="big">20</div></div>
-<div id="main"></div><button id="host" hidden></button>
+<h1>BALLOON BANK</h1><div class="box" id="info">Connecting…</div>
+<div id="sky"><div id="balloon">0</div></div><div class="box" id="msg"></div><div id="crowd"></div>
+<button id="bank" hidden>BANK</button><button id="host" hidden></button>
 <script>
 const DB="https://livepulse2-default-rtdb.firebaseio.com",qs=new URLSearchParams(location.search),room=qs.get("room")||"",pid=qs.get("pid")||"",isHost=qs.get("role")!=="player";
-const ROUNDS=3,SECS=20,QUALIFY=5,NEXT_PAGE="vault-stage4.html",NEXT_STAGE="r4_vote";
-const $=id=>document.getElementById(id);
+const ROUNDS=3,QUALIFY=5,WAIT=3000,NOW={".sv":"timestamp"};
+const $=id=>document.getElementById(id),arr=o=>Object.values(o||{});
 const api=async(p,m,b)=>{const r=await fetch(`${DB}/rooms/${room}/${p}.json`,m?{method:m,body:JSON.stringify(b)}:{cache:"no-store"});if(!r.ok)throw r.status;return r.json()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let V={},P={},G={status:"idle"},busy=false,ticking=false,working=false,last="",seen="";
-const name=i=>i==="BOT"?"Vault Bot 🤖":esc(P[i]?.name||i);
-const coins=i=>P[i]?.coins||0;
-const arr=o=>Object.values(o||{});
-const byCoins=l=>[...l].sort((a,b)=>coins(b)-coins(a));
-function contenders(){
-  const pool=arr(V.r3?.poolIds).filter(i=>P[i]);
-  return byCoins(pool.length?pool:Object.keys(P).filter(i=>P[i].alive!==false)).slice(0,10);
-}
+let V={},P={},G={status:"idle"},off=0,synced=false,busy=false,working=false,pressed=0,lastHtml="";
+const coins=i=>P[i]?.coins||0,score=i=>G.score?.[i]||0;
+const contenders=()=>{const pool=arr(V.r3?.poolIds).filter(i=>P[i]);return(pool.length?pool:Object.keys(P).filter(i=>P[i].alive!==false)).sort((a,b)=>coins(b)-coins(a)).slice(0,10)};
 const ids=()=>G.status==="idle"?contenders():arr(G.ids);
+const rank=()=>ids().sort((a,b)=>score(b)-score(a)||coins(b)-coins(a));
+const elapsed=()=>Date.now()+off-(G.start||0)-WAIT;
+const value=ms=>Math.max(0,Math.floor(ms/100))*10*(G.round||1);
+/* match phone clock with server clock */
+async function sync(){const t=Date.now(),s=await api(`vault/r3g/ping/${encodeURIComponent(pid||"host")}`,"PUT",NOW);off=s-(t+Date.now())/2;synced=true}
 async function load(){
   V=(await api("vault"))||{};P=V.players||{};
-  const g=V.r3g;G=g&&g.game===(V.r2g?.round||0)?g:{status:"idle"};
+  const g=V.r3g;G=g&&g.status&&g.game===(V.r2g?.round||0)?g:{status:"idle"};
 }
-function pairUp(list){
-  const l=[...list];for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}
-  const out=[];for(let i=0;i<l.length;i+=2)out.push({a:l[i],b:l[i+1]||"BOT",bot:Math.random()<.5?"split":"steal"});
-  return out;
+/* burst time stays on the host device, players cannot see it */
+function boom(){
+  const k=`boom-${room}-${G.start}`;let b=+localStorage.getItem(k);
+  if(!b){b=3000+Math.random()*12000;localStorage.setItem(k,b)}
+  return b;
 }
 async function startRound(){
   const list=ids();if(!list.length)return;
-  await api("vault/r3g","PUT",{game:V.r2g?.round||0,status:"open",round:(G.round||0)+1,ids:list,pairs:pairUp(list),left:SECS,history:G.history||{}});
+  let shields=G.shields;
+  if(G.status==="idle"){shields={};list.forEach((i,n)=>shields[i]=n<3?2:n<6?1:0)}
+  await api("vault/r3g","PUT",{game:V.r2g?.round||0,status:"open",round:(G.round||0)+1,ids:list,shields,score:G.score||{},start:NOW});
 }
-async function reveal(){
-  await load();if(G.status!=="open")return;
-  const patch={"r3g/status":"reveal","r3g/left":0},pot=1000*G.round;
-  const pairs=arr(G.pairs).map(p=>{
-    const a=G.choices?.[p.a]||"split",b=p.b==="BOT"?p.bot:G.choices?.[p.b]||"split";
-    const winA=a==="split"?(b==="split"?pot/2:0):(b==="split"?pot:0);
-    const winB=b==="split"?(a==="split"?pot/2:0):(a==="split"?pot:0);
-    [[p.a,a,winA],[p.b,b,winB]].forEach(([i,c,w])=>{if(i==="BOT")return;patch[`players/${i}/coins`]=coins(i)+w;patch[`r3g/history/${i}`]=(G.history?.[i]||"")+(c==="steal"?"🔴":"🟢")});
-    return {...p,ca:a,cb:b,wa:winA,wb:winB};
-  });
-  patch["r3g/pairs"]=pairs;
-  await api("vault","PATCH",patch);
+async function settle(){
+  if(working)return;working=true;
+  try{
+    await load();
+    if(G.status==="open"){
+      const b=boom(),end=G.start+WAIT+b,patch={"r3g/status":"result","r3g/boom":value(b)},res={};
+      ids().forEach(i=>{
+        const t=G.bank?.[i];let w=0,how="burst";
+        if(t&&t<end){w=value(t-G.start-WAIT);how="bank"}
+        else if(G.shields?.[i]>0){w=value(b)/2;how="shield";patch[`r3g/shields/${i}`]=G.shields[i]-1}
+        res[i]={w,how};patch[`r3g/score/${i}`]=score(i)+w;patch[`players/${i}/coins`]=coins(i)+w;
+      });
+      patch["r3g/res"]=res;
+      await api("vault","PATCH",patch);await load();
+    }
+  }finally{working=false}
 }
 async function finish(){
-  const q=byCoins(ids()).slice(0,QUALIFY),patch={"r3g/status":"done","r3g/q":q};
-  Object.keys(P).forEach(i=>patch[`players/${i}/alive`]=q.includes(i));
+  const q=rank().slice(0,QUALIFY),patch={"r3g/status":"done","r3g/q":q};
+  Object.keys(P).forEach(i=>{patch[`players/${i}/alive`]=q.includes(i);
+    if(!q.includes(i)&&ids().includes(i))patch[`players/${i}/why`]=`Balloon Bank: you scored ${score(i)}, not in the Top ${QUALIFY}`});
   await api("vault","PATCH",patch);
 }
 async function nextStage(){
-  await api("vault","PATCH",{stage:NEXT_STAGE,r4:{status:"idle",timer:15},r5:{status:"idle",timer:15}});
-  location.href=`${NEXT_PAGE}?room=${encodeURIComponent(room)}&role=host`;
+  await api("vault","PATCH",{stage:"r4_vote",r4:{status:"idle",timer:15},r5:{status:"idle",timer:15}});
+  location.href=`vault-stage4.html?room=${encodeURIComponent(room)}&role=host`;
 }
-const action=()=>G.status==="idle"?["Start round 1",startRound]:G.status==="open"?["Reveal now",reveal]:G.status==="reveal"?(G.round<ROUNDS?[`Start round ${G.round+1}`,startRound]:[`Show Top ${QUALIFY}`,finish]):["Next stage ▶",nextStage];
-$("host").onclick=async()=>{
-  if(working)return;working=true;$("host").disabled=true;
-  try{await load();await action()[1]();await load();render()}catch(e){$("info").textContent="Network problem, dobara dabao"}
-  working=false;$("host").disabled=false;
-};
-
-const board=()=>`<div class="panel"><h2>Leaderboard</h2>${byCoins(ids()).map((i,n)=>`<div class="rank ${G.status==="done"?(arr(G.q).includes(i)?"q":"out"):""}"><span>${n+1}. ${name(i)} ${G.history?.[i]||""}</span><span>🪙 ${coins(i)}</span></div>`).join("")}</div>`;
-function duel(p){
-  const show=G.status==="reveal";
-  const side=(i,c,w)=>`<div class="side">${name(i)}<div class="card ${show?c:""}">${show?c.toUpperCase():G.choices?.[i]?"🔒":"?"}</div>${show?`+${w}`:G.signals?.[i]||"&nbsp;"}</div>`;
-  return `<div class="panel duel">${side(p.a,p.ca,p.wa)}<b class="big">VS</b>${side(p.b,p.cb,p.wb)}</div>`;
-}
-function playerView(){
-  const q=arr(G.q),inGame=ids().includes(pid),rank=byCoins(Object.keys(P)).indexOf(pid)+1;
-  if(!inGame||(G.status==="done"&&!q.includes(pid)))
-    return `<div class="panel out"><div class="big">💔 ELIMINATED</div><p>${name(pid)}, aapka safar yahan tak.</p><p class="big">Rank #${rank||"-"} · 🪙 ${coins(pid)}</p><p>Ab audience ban ke live muqabla dekho 👀</p></div><div class="grid">${G.status==="open"||G.status==="reveal"?arr(G.pairs).map(duel).join(""):""}${board()}</div>`;
-  if(G.status==="done")return `<div class="panel q"><div class="big">🏆 QUALIFIED!</div><p>Host ke Next stage ka wait karo.</p></div>${board()}`;
-  if(G.status==="idle")return `<div class="panel"><div class="big">Aap Top 10 mein ho 🔥</div><p>Dono SPLIT: pot aadha. Ek STEAL: woh sab le jayega. Dono STEAL: kisi ko kuch nahi.</p></div>`;
-  const p=arr(G.pairs).find(x=>x.a===pid||x.b===pid),opp=p.a===pid?p.b:p.a,mine=G.choices?.[pid];
-  if(G.status==="reveal")return duel(p)+board();
-  return `<div class="panel"><p>Aapka opponent</p><div class="big">${name(opp)}</div><p>Pichli chaal: ${G.history?.[opp]||"abhi nahi"}</p><p class="big">Pot 🪙 ${1000*G.round}</p><p>Unka message: ${G.signals?.[opp]||"…"}</p></div>
-  <p style="margin:12px">Signal bhejo (sach ya bluff)</p>${["🤝 Trust me","😈 Darr mat","🙏 Split karna"].map(s=>`<button class="sig" data-sig="${s}">${s}</button> `).join("")}
-  <div><button class="choice split" data-c="split" ${mine?"disabled":""}>SPLIT</button><button class="choice steal" data-c="steal" ${mine?"disabled":""}>STEAL</button></div><p>${mine?"Locked: "+mine.toUpperCase():"Time khatam hua toh SPLIT maana jayega"}</p>`;
-}
+const action=()=>G.status==="idle"?["Start round 1",startRound]:G.status==="open"?["Burst now",async()=>{localStorage.setItem(`boom-${room}-${G.start}`,Math.max(1,elapsed()));await settle()}]:G.status==="result"?(G.round<ROUNDS?[`Start round ${G.round+1}`,startRound]:[`Show Top ${QUALIFY}`,finish]):["Next stage",nextStage];
 function render(){
-  if(!room){$("info").textContent="Room PIN missing (?room=PIN)";return}
-  $("info").textContent=G.status==="done"?"Final result":`Round ${G.round||1}/${ROUNDS} · Pot 🪙 ${1000*(G.round||1)}`;
-  $("timer").textContent=G.left??SECS;
-  const html=isHost?`<div class="grid">${G.status==="open"||G.status==="reveal"?arr(G.pairs).map(duel).join(""):""}</div>${board()}`:playerView();
-  if(html!==last)$("main").innerHTML=last=html;
+  const s=G.status,list=rank(),mine=list.includes(pid);
+  $("info").textContent=s==="done"?`Top ${QUALIFY} qualified`:`Round ${G.round||1} of ${ROUNDS}${G.round===3?" (triple points)":G.round===2?" (double points)":""}`;
+  const html=list.map(i=>{
+    const h=[...i].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7),r=G.res?.[i];
+    const note=s==="open"?(G.bank?.[i]?"🔒 banked":"holding"):s==="result"&&r?(r.how==="burst"?"💥 0":`${r.how==="shield"?"🛡️":"💰"} +${r.w}`):"";
+    return `<div class="p ${s==="done"?(arr(G.q).includes(i)?"q":"out"):""}" style="--c:hsl(${((h>>>0)*47)%360},75%,52%)"><i></i><i></i>${i===pid?"⭐ ":""}${esc(P[i]?.name||i)}<br>${score(i)} pts ${"🛡️".repeat(G.shields?.[i]||0)}<br>${note}</div>`}).join("");
+  if(html!==lastHtml)$("crowd").innerHTML=lastHtml=html;
+  $("msg").textContent=!isHost&&!mine?"You are watching this stage 👀":s==="idle"?"Press BANK before the balloon bursts. Top 3 by old points get 2 shields, next 3 get 1. A shield saves half.":s==="open"?(G.bank?.[pid]?"Locked! Wait for the burst":isHost?"Players are deciding…":"Wait longer for more points, but don't let it burst"):s==="result"?`The balloon burst at ${G.boom}`:!isHost&&arr(G.q).includes(pid)?"You qualified! 🎉":"Round over";
   $("host").hidden=!isHost;$("host").textContent=action()[0];
-  const key=G.status+G.round;
-  if(key!==seen&&(G.status==="reveal"||G.status==="done")){navigator.vibrate&&navigator.vibrate(200);for(let i=0;i<30;i++){const c=document.createElement("span");c.className="coin";c.textContent="🪙";c.style.left=Math.random()*95+"vw";c.style.animationDelay=Math.random()+"s";document.body.append(c);setTimeout(()=>c.remove(),3500)}}
-  seen=key;
+  $("bank").hidden=isHost||!mine||s!=="open";
 }
-$("main").onclick=async e=>{
-  const b=e.target.closest("button");if(!b||G.status!=="open")return;
-  const path=encodeURIComponent(pid);
-  if(b.dataset.sig)await api(`vault/r3g/signals/${path}`,"PUT",b.dataset.sig);
-  else if(!G.choices?.[pid])await api(`vault/r3g/choices/${path}`,"PUT",b.dataset.c);
-  await poll();
+function draw(){
+  requestAnimationFrame(draw);
+  const s=G.status,live=s==="open"&&synced,ms=live?elapsed():0,v=s==="result"?G.boom:value(ms),b=$("balloon");
+  b.textContent=s==="result"?"💥":live&&ms<0?Math.ceil(-ms/1000):v;
+  b.style.transform=`scale(${s==="result"?.6:.65+Math.min(.7,Math.max(0,ms)/15000)})`;
+  const locked=G.bank?.[pid]||pressed===G.start;
+  $("bank").disabled=!live||ms<0||!!locked;$("bank").textContent=locked?"Banked ✅":`BANK ${v||""}`;
+}
+$("bank").onclick=async()=>{
+  pressed=G.start;
+  try{await api(`vault/r3g/bank/${encodeURIComponent(pid)}`,"PUT",NOW);navigator.vibrate?.(60)}catch(e){pressed=0;$("msg").textContent="Not saved. Press again"}
 };
-async function tick(){
-  ticking=true;
-  while(G.status==="open"){
-    await new Promise(r=>setTimeout(r,1000));
-    if(G.status!=="open")break;
-    const left=Math.max(0,(G.left??SECS)-1);G.left=left;
-    await api("vault/r3g","PATCH",{left}).catch(()=>{});
-    const all=ids().every(i=>G.choices?.[i]);
-    if(!left||all)await reveal().then(load).catch(()=>{});
-  }
-  ticking=false;
-}
+$("host").onclick=async()=>{
+  $("host").disabled=true;
+  try{await load();await action()[1]();await load();render()}catch(e){$("msg").textContent="Network problem. Press again"}
+  $("host").disabled=false;
+};
 async function poll(){
-  if(busy||!room)return render();busy=true;
+  if(!room){$("info").textContent="Room PIN missing (?room=PIN)";return}
+  if(busy||working)return;busy=true;
   try{
+    if(!synced)await sync();
     await load();
-    if(!isHost&&V.stage===NEXT_STAGE&&arr(G.q).includes(pid))return location.replace(`${NEXT_PAGE}?room=${encodeURIComponent(room)}&role=player&pid=${encodeURIComponent(pid)}`);
-    render();if(isHost&&G.status==="open"&&!ticking)tick();
-  }catch(e){}
+    if(!isHost&&V.stage==="r4_vote")return location.replace(`vault-stage4.html?room=${encodeURIComponent(room)}&role=player&pid=${encodeURIComponent(pid)}`);
+    if(isHost&&G.status==="open"&&(elapsed()>=boom()||ids().every(i=>G.bank?.[i])))await settle();
+    render();
+  }catch(e){$("msg").textContent="Network problem. Retrying…"}
   busy=false;
 }
-setInterval(poll,700);poll();
+setInterval(poll,500);poll();draw();
 </script></body></html>
