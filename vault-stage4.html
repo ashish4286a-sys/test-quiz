@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Vault Stage 4: Sumo Island</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;touch-action:none}
+body{overflow:hidden;height:100vh;background:#45dcff;color:#fff;font:400 16px 'Lilita One',Impact,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#top,#msg{position:fixed;left:8px;right:8px;background:#14213dee;border:3px solid #ffd35a;border-radius:14px;padding:8px}
+#top{top:8px}#msg{top:62px}
+#joy,#dash,#host{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom))}
+#joy{left:20px;width:130px;height:130px;border-radius:50%;background:#14213d77;border:3px solid #ffd35a}
+#knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#fff}
+#dash,#host{border:4px solid #ffd35a;color:#fff;font:inherit;cursor:pointer}
+#dash{right:20px;width:110px;height:110px;border-radius:50%;background:#c9262d;font-size:24px}
+#host{left:50%;transform:translateX(-50%);border-radius:14px;background:#27a83f;padding:12px 22px;white-space:nowrap}
+[hidden]{display:none!important}
+</style></head><body><canvas id="c"></canvas><div id="top">SUMO ISLAND</div><div id="msg">Connecting…</div>
+<div id="joy" hidden><div id="knob"></div></div><button id="dash" hidden>DASH</button><button id="host" hidden></button>
+<script>
+const DB="https://livepulse2-default-rtdb.firebaseio.com",qs=new URLSearchParams(location.search),room=qs.get("room")||"",pid=qs.get("pid")||"",isHost=qs.get("role")!=="player";
+const $=id=>document.getElementById(id),arr=o=>Object.values(o||{}),url=p=>`${DB}/rooms/${room}/${p}.json`;
+const api=async(p,m,b)=>{const r=await fetch(url(p),m?{method:m,body:JSON.stringify(b)}:{cache:"no-store"});if(!r.ok)throw r.status;return r.json()};
+let V={},P={},G={status:"idle"},S=null,sim=null,input={},me={x:0,y:0,d:0},writing=false,sending=false,ending=false,sent="";
+const coins=i=>P[i]?.coins||0,name=i=>String(P[i]?.name||i).slice(0,12);
+const entrants=()=>arr(V.r3g?.q).filter(i=>P[i]);
+const ids=()=>G.status==="idle"?entrants():arr(G.ids);
+/* live updates from Firebase */
+function listen(path,fn){const e=new EventSource(url(path)),h=ev=>{const m=JSON.parse(ev.data);if(m)fn(m.path.split("/").filter(Boolean),m.data)};e.addEventListener("put",h);e.addEventListener("patch",h)}
+if(room){
+  if(isHost)listen("vault/r4in",(k,d)=>{if(!k.length)input=d||{};else if(k.length===1)input[k[0]]=d});
+  else listen("vault/r4s",(k,d)=>{if(!k.length)S=d});
+}
+async function start(){
+  const list=entrants();if(list.length<4)return ($("msg").textContent="Need at least 4 players");
+  const best=[...list].sort((a,b)=>coins(b)-coins(a)).slice(0,2);
+  sim={t:-3,r:10,p:{}};
+  list.forEach((i,n)=>{const a=n/list.length*6.283;sim.p[i]={x:Math.cos(a)*6,y:Math.sin(a)*6,vx:0,vy:0,l:best.includes(i)?3:2,safe:0,cd:0,d:0,by:"",ko:0}});
+  input={};await api("vault/r4in","DELETE");await api("vault/r4s","PUT",sim);
+  G={game:V.r2g?.round||0,status:"play",ids:list};await api("vault/r4g","PUT",G);
+}
+function physics(dt){
+  sim.t+=dt;if(sim.t<0)return;
+  sim.r=Math.max(1.6,10-sim.t*.11);
+  const alive=()=>Object.keys(sim.p).filter(i=>sim.p[i].l>0),list=alive();
+  list.forEach(i=>{const a=sim.p[i],c=input[i]||{};
+    a.safe=Math.max(0,a.safe-dt);a.cd=Math.max(0,a.cd-dt);
+    a.vx+=(c.x||0)*15*dt;a.vy+=(c.y||0)*15*dt;
+    if(c.d>a.d){a.d=c.d;if(!a.cd){const h=Math.hypot(c.x,c.y),v=Math.hypot(a.vx,a.vy)||1;a.vx+=(h?c.x/h:a.vx/v)*9;a.vy+=(h?c.y/h:a.vy/v)*9;a.cd=2}}
+    const f=Math.pow(.12,dt);a.vx*=f;a.vy*=f;a.x+=a.vx*dt;a.y+=a.vy*dt});
+  list.forEach((i,n)=>list.slice(n+1).forEach(j=>{const a=sim.p[i],b=sim.p[j];let x=b.x-a.x,y=b.y-a.y,h=Math.hypot(x,y)||.01;
+    if(h>1.5||a.safe||b.safe)return;x/=h;y/=h;
+    const push=(1.5-h)/2,v=(a.vx-b.vx)*x+(a.vy-b.vy)*y;
+    a.x-=x*push;a.y-=y*push;b.x+=x*push;b.y+=y*push;
+    if(v>0){const k=v*1.15;a.vx-=x*k;a.vy-=y*k;b.vx+=x*k;b.vy+=y*k;a.by=j;b.by=i}}));
+  for(const i of list){const a=sim.p[i];
+    if(alive().length<=3)break;
+    if(Math.hypot(a.x,a.y)<=sim.r)continue;
+    a.l--;if(sim.p[a.by])sim.p[a.by].ko++;
+    Object.assign(a,{x:(Math.random()-.5)*sim.r,y:(Math.random()-.5)*sim.r,vx:0,vy:0,safe:2,by:""});
+  }
+  if(alive().length<=3)finish();
+}
+async function finish(){
+  if(ending)return;ending=true;
+  const q=arr(G.ids).filter(i=>sim.p[i].l>0),patch={"r4g/status":"done","r4g/q":q,"r4g/out":arr(G.ids).filter(i=>!q.includes(i)),r4s:sim};
+  arr(G.ids).forEach(i=>{const won=q.includes(i);patch[`players/${i}/coins`]=coins(i)+200*sim.p[i].ko+(won?500:0);patch[`players/${i}/alive`]=won;if(!won)patch[`players/${i}/why`]="Sumo Island: no lives left"});
+  try{await api("vault","PATCH",patch);G.status="done"}catch(e){}
+  ending=false;
+}
+let prev=performance.now();
+if(isHost)setInterval(async()=>{
+  const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;
+  if(G.status!=="play"||!sim||ending)return;
+  physics(dt);S=sim;
+  if(!writing&&!ending){writing=true;try{await api("vault/r4s","PUT",sim)}catch(e){}writing=false}
+},50);
+else setInterval(async()=>{
+  const s=JSON.stringify(me);if(G.status!=="play"||sending||s===sent||!ids().includes(pid))return;
+  sending=true;try{await api(`vault/r4in/${encodeURIComponent(pid)}`,"PUT",me);sent=s}catch(e){}sending=false;
+},80);
+async function poll(){
+  if(!room)return ($("msg").textContent="Room PIN missing (?room=PIN)");
+  try{
+    V=(await api("vault"))||{};P=V.players||{};
+    G=V.r4g&&V.r4g.game===(V.r2g?.round||0)?V.r4g:{status:"idle"};
+    if(!isHost&&V.stage==="r5_final")return location.replace(`vault-stage5.html?room=${encodeURIComponent(room)}&role=player&pid=${encodeURIComponent(pid)}`);
+    if(isHost){
+      if(G.status==="play"&&!sim&&V.r4s)sim=V.r4s;
+      if(G.status==="done")S=V.r4s;
+    }
+    const s=G.status,mine=ids().includes(pid);
+    $("msg").textContent=s==="done"?"Top 3: "+arr(G.q).map(name).join(", "):!isHost&&!mine?"You are watching 👀":s==="play"?(isHost?"Push them off!":"Move with the stick, DASH to hit"):"Push others off the island. 2 lives each, Top 2 on points get 3. Last 3 win.";
+    $("host").hidden=!isHost||s==="play";$("host").textContent=s==="done"?"Grand Final":"Start battle";
+    $("joy").hidden=$("dash").hidden=isHost||!mine||s!=="play";
+  }catch(e){$("msg").textContent="Network problem. Retrying…"}
+}
+setInterval(poll,1000);poll();
+$("host").onclick=async()=>{
+  $("host").disabled=true;
+  try{if(G.status==="done"){await api("vault","PATCH",{stage:"r5_final"});location.href=`vault-stage5.html?room=${encodeURIComponent(room)}&role=host`}else await start()}catch(e){$("msg").textContent="Network problem. Press again"}
+  $("host").disabled=false;
+};
+function stick(e){const r=$("joy").getBoundingClientRect(),x=(e.clientX-r.left-65)/50,y=(e.clientY-r.top-65)/50,l=Math.max(1,Math.hypot(x,y));me.x=+(x/l).toFixed(2);me.y=+(y/l).toFixed(2);$("knob").style.transform=`translate(${me.x*40}px,${me.y*40}px)`}
+const stop=()=>{me.x=me.y=0;$("knob").style.transform=""};
+$("joy").onpointerdown=e=>{$("joy").setPointerCapture(e.pointerId);stick(e)};
+$("joy").onpointermove=e=>{if(e.buttons)stick(e)};
+$("joy").onpointerup=$("joy").onpointercancel=stop;
+const dash=()=>{me.d=Date.now();navigator.vibrate?.(40)};
+$("dash").onpointerdown=dash;
+const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+onkeydown=e=>{if(keys[e.key])[me.x,me.y]=keys[e.key];if(e.code==="Space")dash()};onkeyup=e=>{if(keys[e.key])stop()};
+/* drawing */
+const cv=$("c"),g=cv.getContext("2d"),seen={};
+const oval=(x,y,rx,ry,f)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=f;g.fill()};
+(function draw(){
+  requestAnimationFrame(draw);
+  const W=innerWidth,H=innerHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  g.clearRect(0,0,W,H);
+  const u=Math.min(W/21,H/24),cx=W/2,cy=H*.48,r=(S?.r??10)*u,t=.75;
+  oval(cx,cy+u*1.4,r,r*t,"#8a6a4a");oval(cx,cy,r,r*t,"#e8faff");g.lineWidth=5;g.strokeStyle="#ffd35a";g.stroke();
+  Object.entries(S?.p||{}).sort((a,b)=>a[1].y-b[1].y).forEach(([i,p])=>{
+    if(p.l<1)return;
+    const o=seen[i]||(seen[i]={x:p.x,y:p.y});o.x+=(p.x-o.x)*.25;o.y+=(p.y-o.y)*.25;
+    const x=cx+o.x*u,y=cy+o.y*u*t,h=[...i].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
+    g.globalAlpha=p.safe?.5:1;
+    oval(x,y,u*.8,u*.35,"#0003");oval(x,y-u*.7,u*.7,u*.8,`hsl(${((h>>>0)*47)%360},75%,52%)`);
+    oval(x,y-u*1.75,u*.6,u*.6,"#f2b58a");oval(x,y-u*2.05,u*.62,u*.35,"#4a2617");
+    [-.22,.22].forEach(e=>oval(x+e*u,y-u*1.7,u*.09,u*.11,"#2a1a12"));
+    g.globalAlpha=1;g.font="14px 'Lilita One',sans-serif";g.textAlign="center";
+    g.lineWidth=4;g.strokeStyle="#14213d";g.fillStyle=i===pid?"#ffd35a":"#fff";
+    const label=name(i)+" "+"❤".repeat(p.l);g.strokeText(label,x,y-u*2.7);g.fillText(label,x,y-u*2.7);
+  });
+  if(S&&S.t<0&&G.status==="play"){g.font="80px 'Lilita One',sans-serif";g.fillStyle="#14213d";g.fillText(Math.ceil(-S.t),cx,cy)}
+})();
+</script></body></html>
